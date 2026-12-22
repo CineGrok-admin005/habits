@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f3ef">
+<title>Daily</title>
+<style>
+  :root {
+    --bg: #f4f3ef; --card: #ffffff; --ink: #17181c; --muted: #7a7d86;
+    --line: #ebebe6; --accent: #0f766e; --accent-soft: #d9f0ec; --warn: #b45309;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .greet { font-size: 13px; color: var(--muted); }
+  .title { font-size: 22px; font-weight: 700; margin: 2px 0 0; }
+  #day { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+
+  .hero { background: var(--card); border-radius: var(--radius); padding: 18px; margin-top: 16px; display: flex; gap: 18px; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+  .ring svg { transform: rotate(-90deg); width: 92px; height: 92px; }
+  .ring .bg { stroke: var(--line); }
+  .ring .fg { stroke: var(--accent); transition: stroke-dashoffset .4s ease; }
+  .ring .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+  .hero-text { flex: 1; min-width: 0; }
+  .hero-text .big { font-size: 17px; font-weight: 600; }
+  .hero-text .sub { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .week { display: flex; gap: 6px; margin-top: 10px; }
+  .week div { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  .week i { display: block; height: 22px; border-radius: 7px; background: var(--line); margin-bottom: 4px; }
+  .week i.on { background: var(--accent); opacity: var(--f, 1); }
+  .week div.today { color: var(--ink); font-weight: 600; }
+
+  .nudge { display: none; background: #fff4e5; color: var(--warn); border-radius: 14px; padding: 12px 14px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+  .avg { font-size: 14px; margin-top: 12px; padding: 10px 12px; background: #f7fbfa; border-radius: 12px; line-height: 1.5; }
+  .avg b { color: var(--accent); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 26px 4px 8px; font-weight: 600; }
+
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0,0,0,.04); overflow: hidden; }
+  .habit { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; transition: background .15s; }
+  .habit:last-child { border-bottom: none; }
+  .habit.done { background: #f7fbfa; }
+  .habit .icon { width: 42px; height: 42px; border-radius: 13px; background: #f3f2ee; display: flex; align-items: center; justify-content: center; font-size: 21px; flex-shrink: 0; transition: background .15s; }
+  .habit.done .icon { background: var(--accent-soft); }
+  .habit .txt { flex: 1; min-width: 0; }
+  .habit .name { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .habit.done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: #c9c9c4; }
+  .habit .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #cfcfc8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+  .habit.done .check { background: var(--accent); border-color: var(--accent); }
+  .check svg { opacity: 0; width: 16px; height: 16px; }
+  .habit.done .check svg { opacity: 1; }
+  .habit input { position: absolute; opacity: 0; pointer-events: none; }
+  .habit { position: relative; }
+  .del { border: none; background: none; color: #c4c4bd; font-size: 18px; padding: 4px; cursor: pointer; }
+
+  .weight { padding: 16px; }
+  .w-row { display: flex; gap: 10px; align-items: center; }
+  .w-row input { flex: 1; min-width: 0; font: inherit; font-size: 22px; font-weight: 600; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fbfbf9; color: var(--ink); }
+  .btn { font: inherit; font-size: 15px; font-weight: 600; padding: 13px 18px; border-radius: 14px; border: none; background: var(--ink); color: #fff; cursor: pointer; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .w-note { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 1em; }
+  .w-note b { color: var(--ink); font-weight: 600; }
+  svg.chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .stats { padding: 4px 16px; }
+  .stat { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .stat:last-child { border-bottom: none; }
+  .stat span:last-child { color: var(--muted); text-align: right; }
+
+  .send { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #msg { text-align: center; font-size: 14px; color: var(--accent); min-height: 1.2em; margin-top: 12px; }
+
+  details { margin-top: 14px; }
+  summary { font-size: 14px; color: var(--muted); cursor: pointer; padding: 6px 4px; }
+  .add { display: flex; gap: 10px; margin-top: 8px; }
+  .add input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="greet" id="greet"></div>
+      <div class="title" id="dateTitle"></div>
+    </div>
+    <input type="date" id="day" aria-label="Day">
+  </div>
+
+  <div class="nudge" id="nudge"></div>
+  <div class="hero">
+    <div class="ring">
+      <svg viewBox="0 0 92 92">
+        <circle class="bg" cx="46" cy="46" r="38" fill="none" stroke-width="9"></circle>
+        <circle class="fg" id="ringFg" cx="46" cy="46" r="38" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
+      </svg>
+      <div class="num" id="ringNum">0</div>
+    </div>
+    <div class="hero-text">
+      <div class="big" id="heroBig"></div>
+      <div class="sub" id="heroSub"></div>
+      <div class="week" id="week"></div>
+    </div>
+  </div>
+
+  <h2>Today's habits</h2>
+  <div class="card" id="habits"></div>
+  <details>
+    <summary>Add a habit</summary>
+    <div class="add">
+      <input type="text" id="newHabit" placeholder="e.g. Drink 2 L water">
+      <button class="btn ghost" id="addHabit">Add</button>
+    </div>
+  </details>
+
+  <h2>Weight</h2>
+  <div class="card weight">
+    <div class="w-row">
+      <input type="number" step="0.1" inputmode="decimal" id="weight" placeholder="kg">
+      <button class="btn" id="saveWeight">Save</button>
+    </div>
+    <div class="w-note" id="wnote"></div>
+    <div class="avg" id="avg"></div>
+    <svg class="chart" id="chart" viewBox="0 0 480 180"></svg>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <h2>Progress</h2>
+  <div class="card stats" id="stats"></div>
+
+  <h2>Send to coach</h2>
+  <div class="card send">
+    <button class="btn" id="copy7">Copy last 7 days</button>
+    <button class="btn ghost" id="copyAll">Copy full log</button>
+  </div>
+  <h2>Backup</h2>
+  <div class="card send">
+    <button class="btn ghost" id="exportBtn">Export backup</button>
+    <label class="btn ghost" style="text-align:center;display:block">Import backup<input type="file" id="importFile" accept="application/json" hidden></label>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<script>
+  const KEY = "tracker_v3";
+  const OLD = "tracker_v2";
+  const VERSION = 4;
+  const DEFAULTS = [
+    { id: "bed",     icon: "🛏️", name: "In bed by 11 pm",                       short: "bed" },
+    { id: "food",    icon: "🍽️", name: "Last food by 9 pm",                     short: "food" },
+    { id: "protein", icon: "🥣", name: "Protein at lunch and dinner",            short: "protein" },
+    { id: "write",   icon: "✍️", name: "Writing, 30 min minimum",               short: "write" },
+    { id: "walk",    icon: "🚶", name: "Walk 20–30 min, walking only",        short: "walk" },
+    { id: "upper",   icon: "💪", name: "Upper body + core, 15 min (no legs)",    short: "upper" },
+    { id: "read",    icon: "📖", name: "Read 10 pages",                          short: "read" }
+  ];
+
+  function loadData() {
+    for (const k of [KEY, OLD]) {
+      try {
+        const d = JSON.parse(localStorage.getItem(k));
+        if (d && Array.isArray(d.habits)) {
+          d.habits.forEach(h => {
+            if (!h.short) h.short = h.name.split(" ")[0].toLowerCase();
+            if (!h.icon) h.icon = "✔️";
+          });
+          d.done = d.done || {};
+          d.weight = d.weight || {};
+          return d;
+        }
+      } catch (e) {}
+    }
+    return { habits: [], done: {}, weight: {} };
+  }
+  let data = loadData();
+  // Bring in any default habits this user doesn't have yet (keeps existing history)
+  if (!data.v || data.v < VERSION) {
+    DEFAULTS.forEach(d => { if (!data.habits.some(h => h.id === d.id)) data.habits.push({ ...d }); });
+    data.v = VERSION;
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function dk(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function todayKey() { return dk(new Date()); }
+  function shiftDay(key, n) {
+    const p = key.split("-").map(Number);
+    return dk(new Date(p[0], p[1] - 1, p[2] + n));
+  }
+  function parseDay(k) { const p = k.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function fmtDay(k) { return parseDay(k).toLocaleDateString(undefined, { day: "numeric", month: "short" }); }
+
+  let selDay = todayKey();
+  const dayInput = document.getElementById("day");
+  dayInput.max = todayKey();
+  dayInput.value = selDay;
+  dayInput.onchange = () => {
+    selDay = dayInput.value && dayInput.value <= todayKey() ? dayInput.value : todayKey();
+    dayInput.value = selDay;
+    renderAll();
+  };
+
+  function ticked(day, id) { return !!(data.done[day] && data.done[day][id]); }
+  function dayFraction(day) {
+    if (!data.habits.length) return 0;
+    return data.habits.filter(h => ticked(day, h.id)).length / data.habits.length;
+  }
+  function weekCount(id) {
+    let c = 0;
+    for (let n = 0; n < 7; n++) if (ticked(shiftDay(todayKey(), -n), id)) c++;
+    return c;
+  }
+  function streak(id) {
+    let s = 0;
+    for (let k = 0; k < 730; k++) {
+      if (ticked(shiftDay(todayKey(), -k), id)) s++;
+      else if (k === 0) continue;
+      else break;
+    }
+    return s;
+  }
+  function overallStreak() {
+    let s = 0;
+    for (let k = 0; k < 730; k++) {
+      const day = shiftDay(todayKey(), -k);
+      if (data.habits.length && dayFraction(day) === 1) s++;
+      else if (k === 0) continue;
+      else break;
+    }
+    return s;
+  }
+
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 5) return "Still up";
+    if (h < 12) return "Good morning";
+    if (h < 17) return "Good afternoon";
+    if (h < 21) return "Good evening";
+    return "Wind down";
+  }
+
+  function renderHeader() {
+    document.getElementById("greet").textContent = greeting();
+    document.getElementById("dateTitle").textContent = parseDay(selDay).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  }
+
+  function renderHero() {
+    const total = data.habits.length || 1;
+    const n = data.habits.filter(h => ticked(selDay, h.id)).length;
+    const pct = Math.round(n / total * 100);
+    const C = 238.76;
+    document.getElementById("ringFg").style.strokeDashoffset = (C * (1 - n / total)).toFixed(2);
+    document.getElementById("ringNum").textContent = pct + "%";
+    const big = n === total && total > 0 ? "Full day. Keep it going." : n === 0 ? "Nothing ticked yet." : n + " of " + total + " done.";
+    document.getElementById("heroBig").textContent = big;
+    const s = overallStreak();
+    document.getElementById("heroSub").textContent = s > 0
+      ? "Perfect days in a row: " + s + ". One miss resets it."
+      : "Perfect days in a row: 0. Start one today.";
+
+    const week = document.getElementById("week");
+    week.innerHTML = "";
+    for (let k = 6; k >= 0; k--) {
+      const day = shiftDay(todayKey(), -k);
+      const f = dayFraction(day);
+      const col = document.createElement("div");
+      if (day === selDay) col.className = "today";
+      const bar = document.createElement("i");
+      bar.className = f > 0 ? "on" : "";
+      bar.style.setProperty("--f", Math.max(0.25, f).toFixed(2));
+      if (f === 0) bar.style.background = "var(--line)";
+      const lab = document.createElement("span");
+      lab.textContent = parseDay(day).toLocaleDateString(undefined, { weekday: "narrow" });
+      col.append(bar, lab);
+      week.appendChild(col);
+    }
+  }
+
+  function renderHabits() {
+    const box = document.getElementById("habits");
+    box.innerHTML = "";
+    data.habits.forEach(h => {
+      const done = ticked(selDay, h.id);
+      const row = document.createElement("label");
+      row.className = "habit" + (done ? " done" : "");
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = done;
+      cb.onchange = () => {
+        data.done[selDay] = data.done[selDay] || {};
+        data.done[selDay][h.id] = cb.checked;
+        save();
+        renderAll();
+      };
+
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = h.icon;
+
+      const txt = document.createElement("div");
+      txt.className = "txt";
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = h.name;
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const st = streak(h.id);
+      meta.textContent = weekCount(h.id) + "/7 this week" + (st > 0 ? " · " + st + " day streak" : "");
+      txt.append(name, meta);
+
+      const check = document.createElement("div");
+      check.className = "check";
+      check.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"/></svg>';
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "×";
+      del.setAttribute("aria-label", "Delete habit");
+      del.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!confirm('Delete "' + h.name + '"? Its history stays but the habit disappears.')) return;
+        data.habits = data.habits.filter(x => x.id !== h.id);
+        save();
+        renderAll();
+      };
+
+      row.append(cb, icon, txt, check, del);
+      box.appendChild(row);
+    });
+  }
+
+  function renderWeight() {
+    const input = document.getElementById("weight");
+    const keys = Object.keys(data.weight).sort();
+    const last = keys[keys.length - 1];
+    input.placeholder = last ? data.weight[last] + " (last)" : "kg";
+    const w = data.weight[selDay];
+    const prev = keys.filter(k => k < selDay).pop();
+    let note;
+    if (w !== undefined) {
+      note = "<b>" + w + " kg</b> logged for " + fmtDay(selDay);
+      if (prev !== undefined) {
+        const d = (w - data.weight[prev]);
+        note += " · " + (d > 0 ? "+" : "") + d.toFixed(1) + " kg vs " + fmtDay(prev);
+      }
+    } else {
+      note = "Not logged for " + fmtDay(selDay) + ". Weigh in after the bathroom, before food.";
+    }
+    document.getElementById("wnote").innerHTML = note;
+    const upto = keys.filter(k => k <= selDay).slice(-7);
+    let avgTxt = "";
+    if (upto.length) {
+      const a = upto.reduce((sum, k) => sum + data.weight[k], 0) / upto.length;
+      avgTxt = "7-entry average: <b>" + a.toFixed(1) + " kg</b>";
+      if (upto.length >= 2) {
+        const d = data.weight[upto[upto.length - 1]] - data.weight[upto[0]];
+        avgTxt += " · across these " + upto.length + " weigh-ins: " + (d > 0 ? "+" : "") + d.toFixed(1) + " kg";
+      }
+    }
+    document.getElementById("avg").innerHTML = avgTxt || "Log a few weigh-ins to see your average.";
+    drawChart(keys);
+  }
+
+  function drawChart(keys) {
+    const svg = document.getElementById("chart");
+    const legend = document.getElementById("legend");
+    svg.innerHTML = "";
+    const pts = keys.slice(-60);
+    if (pts.length < 2) {
+      svg.style.display = "none";
+      legend.textContent = "The trend appears after two weigh-ins.";
+      return;
+    }
+    svg.style.display = "block";
+    legend.textContent = "Dots: weigh-ins. Dashed line: 7-entry average.";
+    const vals = pts.map(k => data.weight[k]);
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const lo = mn - 0.4, hi = mx + 0.4;
+    const W = 480, H = 180, padX = 12, padT = 16, padB = 28;
+    const x = i => padX + (W - 2 * padX) * i / (pts.length - 1);
+    const y = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
+    const ns = "http://www.w3.org/2000/svg";
+    function el(tag, attrs) {
+      const e = document.createElementNS(ns, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      svg.appendChild(e);
+      return e;
+    }
+    function label(text, xx, yy, anchor) {
+      const e = el("text", { x: xx, y: yy, "font-size": 12, fill: "#7a7d86", "text-anchor": anchor || "start" });
+      e.textContent = text;
+    }
+    const defs = el("defs", {});
+    const grad = document.createElementNS(ns, "linearGradient");
+    grad.setAttribute("id", "fillG"); grad.setAttribute("x1", "0"); grad.setAttribute("y1", "0"); grad.setAttribute("x2", "0"); grad.setAttribute("y2", "1");
+    const s1 = document.createElementNS(ns, "stop"); s1.setAttribute("offset", "0"); s1.setAttribute("stop-color", "#0f766e"); s1.setAttribute("stop-opacity", "0.22");
+    const s2 = document.createElementNS(ns, "stop"); s2.setAttribute("offset", "1"); s2.setAttribute("stop-color", "#0f766e"); s2.setAttribute("stop-opacity", "0");
+    grad.append(s1, s2); defs.appendChild(grad);
+
+    [mn, mx].forEach(v => el("line", { x1: padX, x2: W - padX, y1: y(v), y2: y(v), stroke: "#ebebe6" }));
+    const avg = vals.map((v, i) => {
+      const s = vals.slice(Math.max(0, i - 6), i + 1);
+      return s.reduce((a, b) => a + b, 0) / s.length;
+    });
+    const line = vals.map((v, i) => x(i) + "," + y(v)).join(" ");
+    const area = x(0) + "," + (H - padB) + " " + line + " " + x(vals.length - 1) + "," + (H - padB);
+    el("polygon", { points: area, fill: "url(#fillG)" });
+    el("polyline", { points: avg.map((v, i) => x(i) + "," + y(v)).join(" "), fill: "none", stroke: "#9a9a94", "stroke-width": 2, "stroke-dasharray": "5 4" });
+    el("polyline", { points: line, fill: "none", stroke: "#0f766e", "stroke-width": 2.5, "stroke-linejoin": "round" });
+    vals.forEach((v, i) => el("circle", { cx: x(i), cy: y(v), r: i === vals.length - 1 ? 5 : 3, fill: "#0f766e" }));
+    label(mx.toFixed(1), padX, y(mx) - 6);
+    label(mn.toFixed(1), padX, y(mn) + 14);
+    label(fmtDay(pts[0]), padX, H - 8);
+    label(fmtDay(pts[pts.length - 1]), W - padX, H - 8, "end");
+  }
+
+  function renderStats() {
+    const wk = Object.keys(data.weight).sort();
+    const rows = [];
+    rows.push(["Days logged", String(new Set([...Object.keys(data.done), ...wk]).size)]);
+    rows.push(["Perfect days in a row", String(overallStreak())]);
+    if (wk.length) {
+      const first = data.weight[wk[0]], last = data.weight[wk[wk.length - 1]];
+      const diff = (a) => (a >= 0 ? "+" : "") + a.toFixed(1) + " kg";
+      rows.push(["Weight now", last + " kg"]);
+      rows.push(["Since first weigh-in", diff(last - first)]);
+      const ago = wk.filter(k => k <= shiftDay(todayKey(), -7)).pop();
+      if (ago) rows.push(["Last 7 days", diff(last - data.weight[ago])]);
+    } else {
+      rows.push(["Weight", "nothing logged yet"]);
+    }
+    const box = document.getElementById("stats");
+    box.innerHTML = "";
+    rows.forEach(([a, b]) => {
+      const r = document.createElement("div");
+      r.className = "stat";
+      const s1 = document.createElement("span"); s1.textContent = a;
+      const s2 = document.createElement("span"); s2.textContent = b;
+      r.append(s1, s2);
+      box.appendChild(r);
+    });
+  }
+
+  function line(day) {
+    const parts = data.habits.map(h => h.short + " " + (ticked(day, h.id) ? "x" : "-"));
+    const w = data.weight[day] !== undefined ? data.weight[day] + " kg" : "-";
+    return day + " | " + parts.join(" | ") + " | weight " + w;
+  }
+  function copy7() {
+    const days = [];
+    for (let n = 6; n >= 0; n--) days.push(shiftDay(todayKey(), -n));
+    const out = ["Tracker, last 7 days (copied " + new Date().toDateString() + ")",
+                 "Habits: " + data.habits.map(h => h.name).join("; "), ""].concat(days.map(line));
+    out.push("", "Weekly ticks: " + data.habits.map(h => h.short + " " + weekCount(h.id) + "/7").join(", "));
+    return out.join("\n");
+  }
+  function copyAll() {
+    const keys = [...new Set([...Object.keys(data.done), ...Object.keys(data.weight)])].sort();
+    return ["Tracker, full log (" + keys.length + " days, copied " + new Date().toDateString() + ")",
+            "Habits: " + data.habits.map(h => h.name).join("; "), ""].concat(keys.map(line)).join("\n");
+  }
+
+  function flash(text) {
+    const m = document.getElementById("msg");
+    m.textContent = text;
+    setTimeout(() => { m.textContent = ""; }, 2000);
+  }
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(okMsg);
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) {}
+      ta.remove();
+      flash(ok ? okMsg : "Copy failed. Try again.");
+    }
+  }
+
+  function renderNudge() {
+    const el = document.getElementById("nudge");
+    const t = todayKey();
+    const now = new Date();
+    let msg = "";
+    if (selDay === t) {
+      const bed = data.habits.find(h => h.id === "bed");
+      if (data.weight[t] === undefined && now.getHours() >= 6) msg = "Weight not logged yet today. Weigh in before food.";
+      else if (now.getHours() >= 23 && bed && !ticked(t, bed.id)) msg = "It's past 11. Bed now, and tick it when you're in.";
+    }
+    el.textContent = msg;
+    el.style.display = msg ? "block" : "none";
+  }
+
+  function renderAll() {
+    renderNudge();
+    renderHeader();
+    renderHero();
+    renderHabits();
+    renderWeight();
+    renderStats();
+  }
+
+  document.getElementById("addHabit").onclick = () => {
+    const input = document.getElementById("newHabit");
+    const v = input.value.trim();
+    if (!v) return;
+    data.habits.push({ id: "h" + Date.now(), icon: "✔️", name: v, short: v.split(" ")[0].toLowerCase() });
+    input.value = "";
+    save();
+    renderAll();
+  };
+  document.getElementById("saveWeight").onclick = () => {
+    const input = document.getElementById("weight");
+    const v = parseFloat(input.value);
+    if (isNaN(v) || v < 30 || v > 300) { flash("Enter weight in kg, e.g. 97.8"); return; }
+    data.weight[selDay] = Math.round(v * 10) / 10;
+    input.value = "";
+    save();
+    renderAll();
+    flash("Saved");
+  };
+  document.getElementById("copy7").onclick = () => copyText(copy7(), "Last 7 days copied");
+  document.getElementById("copyAll").onclick = () => copyText(copyAll(), "Full log copied");
+
+  document.getElementById("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "tracker-backup-" + todayKey() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    flash("Backup downloaded");
+  };
+  document.getElementById("importFile").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    let d = null;
+    try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
+    if (!d || !Array.isArray(d.habits) || typeof d.done !== "object" || typeof d.weight !== "object") {
+      flash("That file is not a valid backup");
+      return;
+    }
+    if (!confirm("Replace everything on this phone with this backup?")) return;
+    data = d;
+    data.v = VERSION;
+    save();
+    renderAll();
+    flash("Backup restored");
+  };
+
+  save();
+  renderAll();
+</script>
+</body>
+</html>
